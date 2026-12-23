@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!-- Application Web créée par l'Atelier (menu ☰ : « Créer une application Web »).
+     Pour l'ouvrir, la page doit être servie par un serveur Web : voir LISEZMOI.txt.
+     Les textes de la page sont écrits en français : appli.js les traduit au chargement dans la
+     langue du programme (Langues.traduitPage, avec le dictionnaire emporté dans programme.js),
+     et change l'attribut lang.
+     La même page sert aussi, sur le site de l'Atelier, à lancer une application de l'espace
+     « Applications » (apps.html) : appli/index.html?paquet=<id>. Le programme, déjà traduit,
+     est alors lu dans le navigateur (IndexedDB, voir js/paquets.js) au lieu de programme.js, et
+     les scripts sont ceux du site (<base href="../">). ?plein=1 : l'application occupe toute
+     la fenêtre et démarre sans attendre ▶ Lancer. -->
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>HP41</title>
+    <script>
+        // Application exportée (programme.js à côté de la page) ou application du site (?paquet=…)
+        (function () {
+            var p = null, plein = false;
+            try {
+                var q = new URLSearchParams(location.search);
+                p = q.get('paquet');
+                plein = q.get('plein') === '1';
+            } catch (e) { /* rien */ }
+            // le numéro de version du site (mis à jour par version.py), pour les scripts du site
+            var V = '?v=2026.12.23.13.44';
+            window.APPLI_SITE = p ? { paquet: p, plein: plein, version: V } : null;
+            if (p) {
+                var b = document.createElement('base');
+                b.href = '../';
+                document.head.appendChild(b);
+                if (plein) document.documentElement.classList.add('appli-plein');
+            }
+            document.write('<link rel="stylesheet" href="' + (p ? 'vendor/fonts/polices.css' + V : 'polices/polices.css') + '">');
+            document.write('<link rel="stylesheet" href="' + (p ? 'appli/appli.css' + V : 'appli.css') + '">');
+        })();
+    </script>
+</head>
+
+<body>
+    <header class="entête">
+        <h1>HP41</h1>
+        <div class="boutons">
+            <button id="btnRecommencer" class="btn" disabled>↻ Recommencer</button>
+            <button id="btnArrêter" class="btn secondaire" disabled>■ Arrêter</button>
+            <button id="btnPleinÉcran" class="btn secondaire" title="Échap pour revenir">⛶ Plein écran</button>
+            <!-- la console : cachée par défaut ; ▤ l'affiche ou la cache, ⌫ l'efface -->
+            <span id="outilsConsole" class="outils-console">
+                <!-- 🔧 : les réglages de l'IA (fournisseur, clé, modèle), seulement si le programme parle à une IA -->
+                <button id="btnRéglagesIA" class="btn secondaire" title="Régler l'IA : fournisseur, clé d'accès, modèle" aria-label="Régler l'IA : fournisseur, clé d'accès, modèle" hidden>🔧</button>
+                <button id="btnConsole" class="btn secondaire" title="Afficher ou cacher la console" aria-label="Afficher ou cacher la console" aria-pressed="false">▤</button>
+                <button id="btnEffaceConsole" class="btn secondaire" title="Effacer la console" aria-label="Effacer la console" hidden>⌫</button>
+            </span>
+        </div>
+    </header>
+
+    <main class="page">
+        <div id="scène" class="scène">
+            <div class="cadre-canevas">
+                <canvas id="canevas"></canvas>
+                <canvas id="coucheTortue"></canvas>
+                <!-- le premier clic autorise le son et donne le clavier au programme -->
+                <button id="btnLancer" class="lancer" disabled>Chargement…</button>
+            </div>
+        </div>
+        <div id="zoneConsole" class="zone-console" hidden>
+            <div id="console" class="console"></div>
+            <div id="saisieQuestion" class="saisie-console" hidden>
+                <span class="invite" aria-hidden="true">?</span>
+                <input id="réponse" type="text" autocomplete="off" spellcheck="false"
+                    placeholder="Ta réponse, puis Entrée (Échap : arrêter le programme)">
+            </div>
+        </div>
+    </main>
+
+    <footer class="pied">Créé avec The Atelier of the Apps, de Claude Roux</footer>
+
+    <script>
+        // Module de LispE (Emscripten) : la sortie de affiche() arrive dans la console
+        var Module = {
+            preRun: [],
+            postRun: [],
+            print: function (texte) {
+                if (arguments.length > 1) texte = Array.prototype.slice.call(arguments).join(' ');
+                if (window.Atelier) window.Atelier.sortie(texte); else console.log(texte);
+            },
+            printErr: function (texte) {
+                if (arguments.length > 1) texte = Array.prototype.slice.call(arguments).join(' ');
+                console.error(texte);
+            },
+            onRuntimeInitialized: function () {
+                if (window.Atelier) window.Atelier.lispePrêt();
+                else window.addEventListener('load', function () { window.Atelier.lispePrêt(); });
+            }
+        };
+        if (window.APPLI_SITE) {
+            // lispe.wasm reçoit le même numéro de version que les scripts du site
+            Module.locateFile = function (fichier, répertoire) { return répertoire + fichier + window.APPLI_SITE.version; };
+        }
+
+        // Les scripts, dans cet ordre (async = false : chacun s'exécute après le précédent)
+        (function () {
+            var site = window.APPLI_SITE;
+            function charge(liste, suffixe) {
+                liste.forEach(function (src) {
+                    var s = document.createElement('script');
+                    s.src = src + suffixe;
+                    s.async = false;
+                    document.body.appendChild(s);
+                });
+            }
+            var avant = ['js/langues.js', 'js/erreurs.js', 'js/libs.js'];
+            var après = ['js/scene3d.js', 'js/canevas.js', site ? 'appli/appli.js' : 'appli.js',
+                'lispe/lispe.js', 'lispe/lispe_functions.js', 'js/hangul.js'];
+            // appel_ia, appel_mcp : une application du site parle à l'IA réglée dans l'éditeur, aux canaux MCP connectés
+            if (site) après = ['js/appels-outils.js', 'js/ia.js', 'js/reglages-ia.js', 'js/mcp.js'].concat(après);
+            // une application exportée emporte l'IA et son dialogue 🔧 seulement si le programme parle
+            // à une IA (non est remplacé par oui ou non à l'export, voir créeApplicationWeb)
+            else if ('non' === 'oui') après = ['js/appels-outils.js', 'js/ia.js', 'js/reglages-ia.js'].concat(après);
+            // paquets.js : les onglets de la base, charge_programme, vérifie_code
+            if (!site) { charge(avant.concat(['programme.js', 'js/paquets.js'], après), ''); return; }
+            // une application du site : le paquet est lu dans le navigateur, son projet est attaché
+            // (fichiers-projet.js), puis on charge le reste
+            var échec = function (message) {
+                var b = document.getElementById('btnLancer');
+                b.textContent = '⚠ ' + message;
+                if (window.parent !== window) window.parent.postMessage({ appli: 'échec', message: message }, location.origin);
+            };
+            var restants = 0;
+            var suite = function () {
+                if (--restants > 0) return;
+                Paquets.lit(site.paquet).then(function (p) {
+                    if (!p || !p.lispe) { échec(site.paquet + ' ?'); return; }
+                    // les médias propres à une langue sont dans son répertoire (French/…) ; les médias communs, dans médias/
+                    p.répertoire = p.langue;
+                    return FichiersProjet.attache(p.projet || { genre: 'espace' }).then(function (instant) {
+                        p.instant = instant;
+                        window.APPLI = p;
+                        charge(après, site.version);
+                    });
+                }).catch(function (e) { échec(e && e.message ? e.message : String(e)); });
+            };
+            avant.concat(['js/paquets.js', 'js/fichiers-projet.js']).forEach(function (src) {
+                var s = document.createElement('script');
+                s.src = src + site.version;
+                s.async = false;
+                restants++;
+                s.onload = suite;
+                s.onerror = function () { échec(src + ' ?'); };
+                document.body.appendChild(s);
+            });
+        })();
+    </script>
+</body>
+
+</html>

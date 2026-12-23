@@ -1,0 +1,65 @@
+HP41 — une application Web créée avec The Atelier of the Apps
+========================================================
+
+Ce dossier contient tout ce qu'il faut pour faire tourner le programme
+« HP41CV » sans l'Atelier, dans n'importe quel navigateur récent.
+
+Pourquoi un serveur Web ?
+-------------------------
+Le programme tourne avec LispE, compilé en WebAssembly (lispe/lispe.wasm).
+Par sécurité, un navigateur refuse de charger ce fichier quand on ouvre
+index.html d'un double-clic : la page doit être servie par un serveur Web.
+
+Sur son ordinateur
+------------------
+Le dossier contient un petit serveur, serveur.py. Dans un terminal,
+placez-vous dans ce dossier, puis tapez :
+
+    python3 serveur.py
+
+L'application s'ouvre aussitôt dans le navigateur. Ctrl+C arrête le serveur.
+(Sous Windows : « py serveur.py », ou un double-clic sur serveur.py.)
+Il faut Python 3 (python.org), souvent déjà présent sur macOS et Linux.
+
+Quelques options :
+
+    python3 serveur.py --port 9000       un autre port que 8000
+    python3 serveur.py --host 0.0.0.0    pour ouvrir l'application depuis un
+                                         téléphone ou une tablette du même réseau
+    python3 serveur.py --no-browser      sans ouvrir le navigateur
+
+Sans serveur.py, « python3 -m http.server 8000 » fait la même chose : ouvrez
+alors http://localhost:8000 vous-même.
+
+Sur Internet
+------------
+Copiez le dossier tel quel sur n'importe quel hébergement de pages Web
+(GitHub Pages, l'espace Web de l'école...) : l'adresse de index.html suffit.
+
+Ce que contient le dossier
+--------------------------
+- index.html, appli.js, appli.css : la page de l'application ;
+- serveur.py : le petit serveur qui lance l'application sur l'ordinateur ;
+- programme.js : le programme, déjà traduit en LispE, avec la bibliothèque
+  de l'Atelier et les données du projet ;
+- js/canevas.js, js/scene3d.js, js/erreurs.js : le dessin, la 3D, les objets et
+  les messages d'erreur ;
+- js/langues.js, js/hangul.js : la langue du programme (couleurs, touches, textes) ;
+- lispe/ : LispE en WebAssembly ;
+- polices/ : les polices Inter et JetBrains Mono (licence SIL Open Font License) ;
+- images/, sons/, données/ : les fichiers du projet, s'il en a ;
+- js/ia.js, js/reglages-ia.js, js/appels-outils.js, ia/ : l'IA, seulement si
+  le programme lui parle.
+
+L'IA
+----
+Si le programme parle à une IA, le bouton 🔧 de la page règle l'accès :
+le fournisseur, le modèle et votre clé d'accès (une « clé d'API »). La clé
+reste chiffrée dans votre navigateur ; elle n'est pas dans ce dossier, et
+chaque personne qui utilise l'application donne la sienne. S'il en manque
+une, la fenêtre s'ouvre d'elle-même.
+
+Créé le 23/12/2026 16:11:48.
+
+The Atelier of the Apps a été créé par Claude Roux.
+© NAVER Corp.

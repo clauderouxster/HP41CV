@@ -1,0 +1,386 @@
+/* =====================================================================
+   Application Web créée par l'Atelier : le canevas et sa console.
+   Les règles des objets du canevas (saisie, bouton, case...) et de la console
+   sont reprises de style.css.
+   ===================================================================== */
+* { box-sizing: border-box; }
+
+:root {
+    --bg-primary: #f5f0e8;
+    --text-primary: #1a1a1a;
+    --text-muted: #8c8c8c;
+    --border-color: #d9d2c7;
+    --accent: #b35c2a;
+    --accent-hover: #9a4e23;
+    --console-bg: #1e1e2e;
+    --console-fg: #e5e7eb;
+    --console-erreur: #f87171;
+    --console-info: #9ca3af;
+    --console-commande: #fbbf24;
+    --radius-md: 8px;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.entête {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: min(100% - 32px, 900px);
+    margin: 12px auto 8px;
+}
+.entête h1 { margin: 0; font-size: 20px; }
+.boutons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+    padding: 6px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: var(--accent-hover); }
+.btn.secondaire { background: #ffffff; color: var(--text-primary); border-color: var(--border-color); }
+.btn.secondaire:hover:not(:disabled) { background: #eeeeee; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(100% - 32px, 900px);
+    margin: 0 auto;
+    flex: 1;
+}
+
+/* Le canevas : canevas.js lui donne ses proportions (aspect-ratio et --ratio) */
+.cadre-canevas {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    container-type: inline-size;
+}
+.cadre-canevas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#coucheTortue { cursor: crosshair; touch-action: none; }
+
+.lancer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    margin: auto;
+    width: fit-content;
+    height: fit-content;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.lancer:hover:not(:disabled) { background: var(--accent-hover); }
+.lancer:disabled { background: #9a9a9a; cursor: default; }
+.lancer[hidden] { display: none; }
+
+/* Plein écran : le canevas garde ses proportions et prend la plus grande taille possible */
+.scène:fullscreen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #101010;
+}
+/* en plein écran, la console (si le programme y écrit, ou après affiche_console()) est sous le canevas */
+.scène:fullscreen { flex-direction: column; gap: 10px; }
+/* sur une tablette : glisser le doigt ne fait ni défiler, ni rafraîchir, ni quitter le plein écran */
+.scène:fullscreen { touch-action: none; overscroll-behavior: none; }
+.scène:fullscreen > .zone-console { flex: none; width: min(100%, 1100px); height: 30vh; display: flex; flex-direction: column; }
+.scène:fullscreen > .zone-console .console { flex: 1; max-height: none; }
+.scène:fullscreen:has(> .zone-console:not([hidden])) .cadre-canevas { width: min(100%, calc((100vh - 34px - 30vh) * var(--ratio, 1.3333))) !important; }
+.scène:fullscreen .cadre-canevas {
+    flex: none;
+    width: min(100%, calc((100vh - 24px) * var(--ratio, 1.3333)));
+    border-color: #333;
+}
+
+/* Les objets du canevas (repris de style.css) */
+.saisie-canevas {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    padding: 0.25em 0.45em;
+    border: 1px solid #8a8a8a;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #1a1a1a;
+    line-height: 1.2;
+}
+.saisie-canevas:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.objet-canevas { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; }
+.édition-canevas { resize: none; }
+/* zone_défilante : une fenêtre sur une surface de dessin plus grande, qui défile ; zone_texte : un
+   texte seul, en lecture seule, qui défile (ses lignes ne sont pas coupées) */
+.défilante-canevas, .texte-défilant-canevas {
+    box-sizing: border-box;
+    border: 1px solid #8a8a8a;
+    border-radius: 4px;
+    background: #ffffff;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+.défilante-canevas canvas { display: block; }
+.défilante-canevas, .texte-défilant-canevas { scrollbar-width: thin; scrollbar-color: #9a9a9a transparent; }
+/* des barres fines, toujours visibles : on voit qu'il y a plus à voir (Chrome, Safari) */
+.défilante-canevas::-webkit-scrollbar, .texte-défilant-canevas::-webkit-scrollbar { width: 8px; height: 8px; }
+.défilante-canevas::-webkit-scrollbar-thumb, .texte-défilant-canevas::-webkit-scrollbar-thumb { background: #9a9a9a; border-radius: 4px; }
+.défilante-canevas::-webkit-scrollbar-track, .texte-défilant-canevas::-webkit-scrollbar-track { background: transparent; }
+
+.texte-défilant-canevas {
+    overflow: auto;
+    padding: 0.3em 0.5em;
+    color: #1a1a1a;
+    white-space: pre;
+    line-height: 1.3;
+    user-select: text;
+}
+
+.bouton-canevas {
+    padding: 0.3em 0.8em;
+    border: 1px solid #8a8a8a;
+    border-radius: 6px;
+    background: #f4f4f4;
+    color: #1a1a1a;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.bouton-canevas:hover { background: #e6e6e6; }
+.bouton-canevas:active { background: #d6d6d6; }
+/* bouton_image : le bouton a la forme de son image ; sans second aspect, il s'enfonce un peu */
+.bouton-image-canevas { padding: 0; border: none; background: transparent; cursor: pointer; line-height: 0; }
+.bouton-image-canevas img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
+.bouton-image-canevas:hover img { filter: brightness(1.08); }
+.bouton-image-canevas.enfoncé img { filter: brightness(0.85); transform: translateY(1px); }
+.bouton-image-canevas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* demande() et lit_fichier() : la petite fenêtre posée sur le canevas (voir cadreSurCanevas) */
+.question-canevas {
+    position: absolute; z-index: 10; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(80%, 420px); padding: 16px 18px; border-radius: 10px;
+    background: #ffffff; color: #1a1a1a; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    font-family: 'Inter', sans-serif; font-size: 15px; display: flex; flex-direction: column; gap: 10px;
+}
+.question-canevas input { font: inherit; padding: 6px 8px; border: 1px solid #8a8a8a; border-radius: 6px; }
+.question-canevas input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.question-canevas-aide { font-size: 12px; color: #6b6b6b; }
+.question-canevas-bouton { font: inherit; padding: 7px 12px; border: 1px solid #8a8a8a; border-radius: 6px; background: #f2f2f2; cursor: pointer; }
+.question-canevas-bouton:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.coche-canevas { display: flex; align-items: center; gap: 0.35em; white-space: nowrap; line-height: 1.2; cursor: pointer; user-select: none; }
+.coche-canevas input { width: 1em; height: 1em; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.glissière-canevas { height: 1.4em; accent-color: var(--accent); cursor: pointer; }
+.déroulante-canevas { padding: 0.2em 0.3em; border: 1px solid #8a8a8a; border-radius: 4px; background: #ffffff; color: #1a1a1a; cursor: pointer; }
+.arbre-canevas {
+    overflow: auto;
+    padding: 0.2em 0;
+    border: 1px solid #8a8a8a;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #1a1a1a;
+    line-height: 1.45;
+    user-select: none;
+}
+.arbre-canevas details > summary { list-style: none; }
+.arbre-canevas details > summary::-webkit-details-marker { display: none; }
+.arbre-élément { padding: 0 0.5em; cursor: pointer; white-space: nowrap; }
+.arbre-élément:hover { background: #eeeeee; }
+.arbre-élément.choisi { background: var(--accent); color: #ffffff; }
+.arbre-branche::before { content: '▸'; display: inline-block; width: 1em; }
+details[open] > .arbre-branche::before { content: '▾'; }
+.arbre-canevas > .arbre-élément:not(.arbre-branche), .arbre-enfants > .arbre-élément:not(.arbre-branche) { padding-left: 1.5em; }
+.arbre-enfants { padding-left: 1em; }
+
+/* La console : elle n'apparaît que si le programme y écrit */
+.zone-console[hidden] { display: none; }
+.console {
+    max-height: 40vh;
+    overflow: auto;
+    padding: 10px 12px;
+    background: var(--console-bg);
+    color: var(--console-fg);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.zone-console:has(.saisie-console:not([hidden])) .console { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.console-ligne { white-space: pre-wrap; word-break: break-word; }
+.console-ligne.question { color: var(--console-fg); }
+.console-ligne .réponse-élève { color: var(--console-commande); }
+.console-ligne.erreur { color: var(--console-erreur); }
+.console-ligne.info { color: var(--console-info); font-style: italic; }
+.console-ligne .btn { margin-left: 8px; padding: 2px 10px; font-style: normal; font-family: 'Inter', sans-serif; }
+.saisie-console {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 8px;
+    background: var(--console-bg);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+.saisie-console[hidden] { display: none; }
+.saisie-console .invite { color: var(--console-commande); font-weight: 700; user-select: none; }
+.saisie-console input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--console-fg);
+    font: inherit;
+}
+.saisie-console input::placeholder { color: var(--console-info); }
+.saisie-console:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+
+.pied { margin: 16px auto 12px; color: var(--text-muted); font-size: 12px; }
+
+/* La couche 3D (voir js/scene3d.js) : sous le canevas 2D, qui devient transparent */
+.cadre-canevas canvas.couche-3d { pointer-events: none; }
+
+/* L'espace Applications (apps.html, appli/index.html?paquet=…&plein=1) : l'application occupe
+   toute la fenêtre, sans en-tête ni pied ; le canevas garde ses proportions, la console (si le
+   programme y écrit) est dessous ; le doigt qui glisse ne fait ni défiler ni rafraîchir */
+html.appli-plein, html.appli-plein body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.appli-plein body { min-height: 0; background: #101010; }
+html.appli-plein .entête, html.appli-plein .pied { display: none; }
+html.appli-plein .page {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+}
+html.appli-plein .scène { display: flex; align-items: center; justify-content: center; width: 100%; flex: 1 1 auto; min-height: 0; }
+html.appli-plein .cadre-canevas {
+    flex: none;
+    width: min(100%, calc((100dvh - 16px) * var(--ratio, 1.3333)));
+    border-color: #333;
+    border-radius: 6px;
+}
+html.appli-plein .page:has(> .zone-console:not([hidden])) .cadre-canevas { width: min(100%, calc((70dvh - 26px) * var(--ratio, 1.3333))); }
+html.appli-plein .zone-console:not([hidden]) { flex: none; width: min(100%, 1100px); height: 30dvh; display: flex; flex-direction: column; touch-action: auto; }
+html.appli-plein .zone-console .console { flex: 1; max-height: none; }
+
+/* La console : cachée par défaut ; ▤ l'affiche ou la cache (une pastille signale ce qui y a été
+   écrit pendant qu'elle était cachée), ⌫ l'efface */
+.outils-console { display: inline-flex; gap: 8px; }
+.outils-console .btn[hidden] { display: none; }
+#btnConsole { position: relative; }
+#btnConsole.actif { background: #e8e1d6; }
+#btnConsole.signal::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+/* dans l'espace Applications, les boutons de la console flottent en haut à droite, discrets */
+body > .outils-console {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
+    z-index: 20;
+    gap: 6px;
+    opacity: 0.45;
+    transition: opacity 0.2s;
+}
+body > .outils-console:hover, body > .outils-console:focus-within, body > .outils-console:has(.signal) { opacity: 1; }
+body > .outils-console .btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 34px;
+}
+body > .outils-console #btnConsole.actif { background: rgba(255, 255, 255, 0.3); }
+
+/* console(1) : la console seule, sans le canevas */
+body.sans-canevas .cadre-canevas { display: none; }
+body.sans-canevas .scène > .zone-console { flex: 1 1 auto; height: auto; }
+
+/* la question posée par l'application (la permission d'appel_ia) : une fenêtre dans la page */
+.fond-question {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.45);
+}
+.question {
+    width: min(480px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.question h2 { margin: 0 0 8px; font-size: 18px; }
+.question p { margin: 0 0 16px; line-height: 1.5; }
+.question-boutons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.btn.danger { background: #b3261e; border-color: #b3261e; color: #ffffff; }
+
+/* le dialogue 🔧 de l'IA (js/reglages-ia.js), quand le programme parle à une IA */
+.question-large { width: min(560px, 100%); }
+.question-large > .question-boutons { margin-top: 16px; }
+.question .formulaire-admin { display: flex; flex-direction: column; gap: 10px; margin: 0; white-space: normal; }
+.question .formulaire-admin label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555555; }
+.question .formulaire-admin input, .question .réglages-ia select, .question .réglages-avancés textarea { font: inherit; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 6px; background: #ffffff; color: var(--text-primary); }
+.question .formulaire-admin label.case-dialogue { flex-direction: row; align-items: flex-start; gap: 6px; margin-top: 6px; cursor: pointer; }
+.question .case-dialogue input { margin-top: 3px; }
+.question .réglages-ia .ligne-champ { display: flex; gap: 6px; align-items: center; }
+.question .réglages-ia .ligne-champ input { flex: 1; min-width: 0; }
+.question .réglages-ia .note-ia { font-size: 12px; color: var(--text-muted); }
+.question .réglages-ia .lien-clé { font-size: 13px; color: var(--accent); margin-top: -4px; }
+.question .avertissement-ia { font-size: 12px; color: #555555; background: #efe6d8; border-radius: 6px; padding: 8px 10px; margin: 4px 0 0; }
+.question .btn-petit { font-size: 12px; padding: 4px 10px; }
+.question .btn-icône { padding: 3px 6px; display: flex; align-items: center; }
+.question .btn-secondaire { background: #ffffff; color: var(--text-primary); border-color: var(--border-color); }
+.question [hidden] { display: none !important; }
