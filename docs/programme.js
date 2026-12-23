@@ -1,4 +1,4 @@
-// Le programme « HP41CV » du projet « HP41 », traduit en LispE par The Atelier of the Apps le 23/12/2026 16:31:47
+// Le programme « HP41CV » du projet « HP41 », traduit en LispE par The Atelier of the Apps le 23/12/2026 16:46:52
 const APPLI = {
  "titre": "HP41",
  "programme": "HP41CV",

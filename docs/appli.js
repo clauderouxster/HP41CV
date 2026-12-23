@@ -726,11 +726,21 @@ const Atelier = (function () {
         // en plein écran, glisser le doigt (vers le bas surtout) ne doit pas le faire quitter
         // (dans l'espace Applications, ?plein=1 : toujours, la page entière est l'application)
         Pyt.retientGlissés($('scène'), () => plein || document.fullscreenElement === $('scène'));
-        // en plein écran, la console passe dans la scène, sous le canevas ; elle revient après
+        // en plein écran, la console passe dans la scène, sous le canevas ; elle revient après.
+        // Ses boutons (▤, ⌫, 🔧) y passent aussi, flottants : l'en-tête ne se voit plus, et sans eux
+        // on ne pourrait ni afficher la console ni la cacher (après une erreur, par exemple)
+        const repèreOutils = document.createComment('outils de la console');
         document.addEventListener('fullscreenchange', () => {
             const dedans = document.fullscreenElement === $('scène');
             if (dedans) $('scène').appendChild($('zoneConsole'));
             else $('scène').after($('zoneConsole'));
+            if (plein) return;      // dans l'espace Applications, les boutons flottent déjà
+            if (dedans) {
+                $('outilsConsole').before(repèreOutils);
+                $('scène').appendChild($('outilsConsole'));
+            } else if (repèreOutils.parentNode) {
+                repèreOutils.replaceWith($('outilsConsole'));
+            }
         });
         $('réponse').addEventListener('keydown', (ev) => {
             if (questionConsole) {
