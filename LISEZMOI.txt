@@ -28,18 +28,32 @@ Quelques options :
                                          téléphone ou une tablette du même réseau
     python3 serveur.py --no-browser      sans ouvrir le navigateur
 
-Sans serveur.py, « python3 -m http.server 8000 » fait la même chose : ouvrez
-alors http://localhost:8000 vous-même.
+Sans serveur.py, « python3 -m http.server 8000 », lancé dans le répertoire
+docs, fait la même chose : ouvrez alors http://localhost:8000 vous-même.
 
 Sur Internet
 ------------
-Copiez le dossier tel quel sur n'importe quel hébergement de pages Web
-(GitHub Pages, l'espace Web de l'école...) : l'adresse de index.html suffit.
+Le site est dans le répertoire docs. C'est celui que publie GitHub Pages :
+
+1. créez un dépôt sur GitHub et déposez-y ce dossier tel quel
+   (docs, serveur.py et ce fichier à la racine du dépôt) ;
+2. dans le dépôt : Settings, puis Pages ; sous « Build and deployment »,
+   choisissez « Deploy from a branch », la branche main et le répertoire /docs ;
+3. au bout d'une minute, l'application est à l'adresse
+   https://<votre-compte>.github.io/<nom-du-dépôt>/
+
+Sur un autre hébergement de pages Web, copiez le contenu de docs :
+l'adresse de index.html suffit.
 
 Ce que contient le dossier
 --------------------------
-- index.html, appli.js, appli.css : la page de l'application ;
+À la racine :
 - serveur.py : le petit serveur qui lance l'application sur l'ordinateur ;
+- ce fichier.
+
+Dans docs, le site :
+- index.html, appli.js, appli.css : la page de l'application ;
+- .nojekyll : un fichier vide, pour que GitHub Pages publie tout tel quel ;
 - programme.js : le programme, déjà traduit en LispE, avec la bibliothèque
   de l'Atelier et les données du projet ;
 - js/canevas.js, js/scene3d.js, js/erreurs.js : le dessin, la 3D, les objets et
@@ -59,7 +73,7 @@ reste chiffrée dans votre navigateur ; elle n'est pas dans ce dossier, et
 chaque personne qui utilise l'application donne la sienne. S'il en manque
 une, la fenêtre s'ouvre d'elle-même.
 
-Créé le 23/12/2026 16:11:48.
+Créé le 23/12/2026 16:31:47.
 
 The Atelier of the Apps a été créé par Claude Roux.
 © NAVER Corp.

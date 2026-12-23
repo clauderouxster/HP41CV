@@ -22,7 +22,10 @@ OUVERTE = "Application ouverte à l'adresse :"
 ARRET = "Pour l'arrêter : Ctrl+C, ou ferme cette fenêtre."
 SANS_PORT = "Aucun port libre : essaie avec « --port 9000 »."
 RESEAU = "Depuis un autre appareil du même réseau :"
+# le site est dans docs/, à côté de ce fichier (le répertoire que publie GitHub Pages)
 ICI = os.path.dirname(os.path.abspath(__file__))
+if os.path.isfile(os.path.join(ICI, 'docs', 'index.html')):
+    ICI = os.path.join(ICI, 'docs')
 
 
 class Page(http.server.SimpleHTTPRequestHandler):
