@@ -711,13 +711,14 @@ const Atelier = (function () {
             $('btnRéglagesIA').hidden = false;
             $('btnRéglagesIA').addEventListener('click', () => ouvreRéglagesIA());
         }
+        // Le bouton au milieu du canevas dit « Chargement… » tant que LispE n'est pas prêt, puis
+        // disparaît : le programme part tout seul. Il ne revient que pour un programme qui n'est pas
+        // sûr (« Lancer quand même », voir signaleDanger).
         const lancer = $('btnLancer');
-        lancer.textContent = T('▶ Lancer');
-        lancer.disabled = false;
+        lancer.hidden = true;
         lancer.addEventListener('click', () => {
             if (enAlerte) { risqueAccepté = true; enAlerte = false; }
             lancer.hidden = true;
-            $('btnRecommencer').disabled = false;
             lance();
         });
         $('btnRecommencer').addEventListener('click', () => lance());
@@ -763,14 +764,13 @@ const Atelier = (function () {
                 return;
             }
         });
-        // l'espace Applications : on démarre tout de suite (le toucher de l'icône a servi de
-        // premier geste), et la page qui nous contient est prévenue
-        if (plein) {
-            lancer.hidden = true;
-            $('btnRecommencer').disabled = false;
-            lance();
-            if (window.parent !== window) window.parent.postMessage({ appli: 'prête' }, location.origin);
-        }
+        // Le programme part tout de suite, sans bouton à toucher. Le son, que le navigateur retient
+        // tant que la page n'a pas reçu de geste, se réveille au premier clic ou à la première
+        // touche, n'importe où (voir réveilleAudio dans canevas.js). Dans l'espace Applications,
+        // le toucher de l'icône a servi de premier geste, et la page qui nous contient est prévenue.
+        $('btnRecommencer').disabled = false;
+        lance();
+        if (plein && window.parent !== window) window.parent.postMessage({ appli: 'prête' }, location.origin);
     }
 
     return {

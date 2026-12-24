@@ -73,7 +73,7 @@ reste chiffrée dans votre navigateur ; elle n'est pas dans ce dossier, et
 chaque personne qui utilise l'application donne la sienne. S'il en manque
 une, la fenêtre s'ouvre d'elle-même.
 
-Créé le 23/12/2026 16:46:52.
+Créé le 24/12/2026 09:23:59.
 
 The Atelier of the Apps a été créé par Claude Roux.
 © NAVER Corp.
